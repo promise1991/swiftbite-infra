@@ -1,0 +1,82 @@
+name: Infra - Terraform EKS
+
+# Repo A: swiftbite-infra - Terraform ONLY. No app code here.
+# Repo B: swiftbite-food-delivery - App ONLY. No Terraform here.
+# This pipeline runs ONLY when .tf files change.
+
+on:
+  pull_request:
+    branches: [main, staging, production]
+    paths:
+      - '**/*.tf'
+  push:
+    branches: [production]
+    paths:
+      - '**/*.tf'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'plan or apply'
+        required: true
+        default: 'plan'
+        type: choice
+        options:
+          - plan
+          - apply
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  plan:
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.action == 'plan')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
+          aws-region: eu-north-1
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Terraform fmt + init + validate + plan
+        run: |
+          terraform fmt -check -recursive || true
+          terraform init
+          terraform validate
+          terraform plan -out=tfplan
+
+  apply:
+    name: Terraform Apply (production)
+    runs-on: ubuntu-latest
+    needs: plan
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
+          aws-region: eu-north-1
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Terraform init + apply
+        run: |
+          terraform init
+          terraform apply -auto-approve
+      - name: Verify EKS cluster
+        run: |
+          aws eks update-kubeconfig --name swiftbite-eks --region eu-north-1
+          kubectl get nodes
+          kubectl get storageclass
