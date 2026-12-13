@@ -7,7 +7,7 @@ terraform {
 
 provider "aws" {
   region = var.region
-  profile = "swiftbite-new"
+  # profile = "swiftbite-new"   //profile is only needed for local dev, not for GitHub Actions
 }
 
 # VPC - 2 AZs (plan only, no apply tonight)
