@@ -3,8 +3,14 @@ terraform {
   required_providers {
     aws = { source = "hashicorp/aws", version = "~> 5.0" }
   }
+  backend "s3" {
+    bucket         = "swiftbite-terraform-state-067079290351"
+    key            = "swiftbite-infra/terraform.tfstate"
+    region         = "eu-north-1"
+    encrypt        = true
+    dynamodb_table = "swiftbite-terraform-lock"
+  }
 }
-
 provider "aws" {
   region = var.region
   # profile = "swiftbite-new"   //profile is only needed for local dev, not for GitHub Actions
