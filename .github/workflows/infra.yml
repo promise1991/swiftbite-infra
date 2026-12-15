@@ -30,6 +30,16 @@ permissions:
   pull-requests: write
 
 jobs:
+  
+  scan:
+    name: Trivy - IaC Scan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Install Trivy + Scan Terraform
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          trivy config --format table --exit-code 0 .
   plan:
     name: Terraform Plan
     runs-on: ubuntu-latest
@@ -40,25 +50,43 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
+          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-plan
           aws-region: eu-north-1
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.9.8
       - name: Terraform fmt + init + validate + plan
+        id: plan
         run: |
           terraform fmt -check -recursive || true
           terraform init
           terraform validate
-          terraform plan -out=tfplan
+          terraform plan -no-color -out=tfplan > plan.txt
+          cat plan.txt
+      - name: Post Plan as PR comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('plan.txt', 'utf8');
+            const body = `## Terraform Plan\n\`\`\`\n${plan.slice(0, 60000)}\n\`\`\``;
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body
+            });
 
   apply:
     name: Terraform Apply (production)
     runs-on: ubuntu-latest
-    needs: plan
+    # FIX: no 'needs: plan' - Plan runs on PR, Apply runs on push/dispatch.
+    # If Apply waited for Plan in same run, push to production would skip both.
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
     environment: production
+    concurrency: terraform-apply
     steps:
       - name: Checkout
         uses: actions/checkout@v4
