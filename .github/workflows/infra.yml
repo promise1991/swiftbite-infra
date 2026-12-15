@@ -36,15 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Trivy config scan
-        uses: aquasecurity/trivy-action@0.24.0
-        with:
-          scan-type: config
-          scan-ref: .
-          format: table
-          exit-code: '0'
+      - name: Install Trivy + Scan Terraform
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+          trivy config --format table --exit-code 0 .
   plan:
     name: Terraform Plan
     runs-on: ubuntu-latest
