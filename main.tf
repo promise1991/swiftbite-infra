@@ -40,11 +40,11 @@ module "eks" {
   cluster_name    = "swiftbite-eks"
   cluster_version = "1.32"
   enable_cluster_creator_admin_permissions = true   // Allow promise-admin to have ClusterAdmin access to the EKS cluster
-  # cluster_addons = {    // Enable EBS CSI driver automatically — so Postgres PVC go Bound
-  #   aws-ebs-csi-driver = {
-  #     most_recent = true
-  #   }
-  # }
+  cluster_addons = {    // Enable EBS CSI driver automatically — so Postgres PVC go Bound
+    aws-ebs-csi-driver = {
+      most_recent = true
+    }
+  }
   cluster_endpoint_public_access  = true
   cluster_endpoint_private_access = true
   cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
