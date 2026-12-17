@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::swiftbite-terraform-state-067079290351",
+        "arn:aws:s3:::swiftbite-terraform-state-067079290351/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+      "Resource": "arn:aws:dynamodb:eu-north-1:067079290351:table/swiftbite-terraform-lock"
+    }
+  ]
+}
