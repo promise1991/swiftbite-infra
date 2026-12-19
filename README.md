@@ -13,9 +13,9 @@ Built to prove, end-to-end, that infrastructure can be **secure, reviewable, and
 |---|---|
 | **EKS Cluster** | `swiftbite-eks` |
 | **Region** | `eu-north-1` (single region to control cost) |
-| **AWS Account** | `067079290351` (alias `opahdev`) |
+| **AWS Account** | `<AWS_ACCOUNT_ID>` (alias `opahdev`) |
 | **VPC** | Private EKS nodes + public load-balancer subnets, NAT |
-| **State** | S3 `swiftbite-terraform-state-067079290351` — versioned, encrypted (AES256), public access blocked |
+| **State** | S3 `swiftbite-terraform-state-<AWS_ACCOUNT_ID>` (partial backend config, bucket supplied at init) — versioned, encrypted (AES256), public access blocked |
 | **Locking** | DynamoDB `swiftbite-terraform-lock` |
 | **Namespace** | `swiftbitens` (created by app Helm charts, not here) |
 
@@ -30,7 +30,9 @@ swiftbite-infra/
 ├── main.tf                  # Provider, EKS, VPC, backend
 ├── variables.tf             # Inputs
 ├── outputs.tf               # Cluster outputs
-├── versions.tf              # Terraform / provider pins
+├── karpenter.tf             # Karpenter IAM/IRSA (controller not proven live)
+├── backend.hcl.example      # Local backend config template
+├── iam/                     # OIDC trust + plan/deploy policy JSON (placeholders)
 └── .github/
     └── workflows/
         └── infra.yml        # Plan (PR) + Apply (production, gated)
@@ -106,7 +108,7 @@ Clean up ECR images you no longer need. Keep everything in `eu-north-1`.
 ```bash
 # 1. Use the right AWS profile — never hardcode keys
 aws sts get-caller-identity --profile swiftbite-new
-# Must show: 067079290351 / opahdev
+# Must show your account ID / opahdev
 
 # 2. Init (backend is S3, no local state)
 terraform init
