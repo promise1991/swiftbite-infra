@@ -5,14 +5,14 @@
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:ListBucket"],
       "Resource": [
-        "arn:aws:s3:::swiftbite-terraform-state-067079290351",
-        "arn:aws:s3:::swiftbite-terraform-state-067079290351/*"
+        "arn:aws:s3:::swiftbite-terraform-state-<AWS_ACCOUNT_ID>",
+        "arn:aws:s3:::swiftbite-terraform-state-<AWS_ACCOUNT_ID>/*"
       ]
     },
     {
       "Effect": "Allow",
       "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
-      "Resource": "arn:aws:dynamodb:eu-north-1:067079290351:table/swiftbite-terraform-lock"
+      "Resource": "arn:aws:dynamodb:eu-north-1:<AWS_ACCOUNT_ID>:table/swiftbite-terraform-lock"
     }
   ]
 }

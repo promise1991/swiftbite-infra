@@ -4,7 +4,7 @@
     {
       "Effect": "Allow",
       "Action": "iam:GetRole",
-      "Resource": "arn:aws:iam::067079290351:role/github-actions-swiftbite-plan"
+      "Resource": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/github-actions-swiftbite-plan"
     }
   ]
 }
