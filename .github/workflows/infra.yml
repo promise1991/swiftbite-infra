@@ -9,10 +9,6 @@ on:
     branches: [main, staging, production]
     paths:
       - '**/*.tf'
-  push:
-    branches: [production]
-    paths:
-      - '**/*.tf'
   workflow_dispatch:
     inputs:
       action:
@@ -50,7 +46,7 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-plan
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-swiftbite-plan
           aws-region: eu-north-1
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -60,9 +56,9 @@ jobs:
         id: plan
         run: |
           terraform fmt -check -recursive || true
-          terraform init
+          terraform init -backend-config="bucket=swiftbite-terraform-state-${{ vars.AWS_ACCOUNT_ID }}"
           terraform validate
-          terraform plan -no-color -out=tfplan > plan.txt
+          TF_VAR_db_password="${{ secrets.DB_PASSWORD }}" terraform plan -no-color -out=tfplan > plan.txt
           cat plan.txt
       - name: Post Plan as PR comment
         if: github.event_name == 'pull_request'
@@ -84,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     # FIX: no 'needs: plan' - Plan runs on PR, Apply runs on push/dispatch.
     # If Apply waited for Plan in same run, push to production would skip both.
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply')
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
     environment: production
     concurrency: terraform-apply
     steps:
@@ -93,7 +89,7 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-swiftbite-deploy
           aws-region: eu-north-1
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -101,8 +97,8 @@ jobs:
           terraform_version: 1.9.8
       - name: Terraform init + apply
         run: |
-          terraform init
-          terraform apply -auto-approve
+          terraform init -backend-config="bucket=swiftbite-terraform-state-${{ vars.AWS_ACCOUNT_ID }}"
+          TF_VAR_db_password="${{ secrets.DB_PASSWORD }}" terraform apply -auto-approve
       - name: Verify EKS cluster
         run: |
           aws eks update-kubeconfig --name swiftbite-eks --region eu-north-1

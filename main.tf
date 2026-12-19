@@ -4,7 +4,7 @@ terraform {
     aws = { source = "hashicorp/aws", version = "~> 5.0" }
   }
   backend "s3" {
-    bucket         = "swiftbite-terraform-state-067079290351"
+    # Partial config: bucket supplied at init via -backend-config (see backend.hcl.example)
     key            = "swiftbite-infra/terraform.tfstate"
     region         = "eu-north-1"
     encrypt        = true
@@ -42,7 +42,7 @@ module "eks" {
   enable_cluster_creator_admin_permissions = true // Allow promise-admin to have ClusterAdmin access to the EKS cluster
   access_entries = {
     promise-admin = {
-      principal_arn = "arn:aws:iam::067079290351:user/promise-admin"
+      principal_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:user/promise-admin"
       policy_associations = {
         admin = {
           policy_arn   = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
